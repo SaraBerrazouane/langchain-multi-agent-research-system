@@ -4,16 +4,16 @@ from dotenv import load_dotenv
 from langchain.agents import create_agent
 from langchain_core.output_parsers import StrOutputParser
 from langchain_core.prompts import ChatPromptTemplate
-from langchain_openai import ChatOpenAI
-
+from langchain_groq import ChatGroq
 from src.tools.tools import research, scrape_url
 
 load_dotenv()
 
-llm = ChatOpenAI(
-    model="meta/muse-ember-1.1:free",
-    api_key=os.getenv("OPENAI_API_KEY"),
-    base_url="https://openrouter.ai/api/v1",
+llm = ChatGroq(
+    model="openai/gpt-oss-120b",
+    api_key=os.getenv("GROQ_API_KEY"),
+    temperature=0,
+    max_retries=2,
 )
 
 
