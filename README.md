@@ -1,175 +1,54 @@
-# LangChain Multi-Agent Research System
+# Multi-Agent Research System
 
-A web-based research assistant that turns a topic into a structured, source-backed report. Built with **Python and LangChain**, it combines web search, page extraction, LLM-assisted analysis, report generation, and a separate review stage.
+**Enter a topic and get a report with sources, plus a critical review of it.**
 
-The application provides a Streamlit interface for viewing research results, inspecting sources, and downloading reports in Markdown or PDF format. A command-line interface is also available.
-
-## Features
-
-- **Web research:** Search the web for relevant pages using Tavily.
-- **Content extraction:** Retrieve and extract text from web pages using multiple extraction methods.
-- **Research and reading agents:** Identify relevant information, summarize findings, and associate them with source URLs.
-- **Structured report generation:** Produce reports containing findings, analysis, limitations, takeaways, and sources.
-- **Report review:** Generate a separate evaluation with a rating, improvement suggestions, and an overall verdict.
-- **Source visibility:** Display the sources used during the research process.
-- **Report export:** Download generated reports as Markdown or PDF.
-- **Two execution modes:** Run the application through Streamlit or the command line.
-
-## Architecture
-
-The system follows a sequential research pipeline. Each stage processes the output of the previous stage.
+## How it works
 
 ```mermaid
-flowchart TD
-    A["User enters research topic"] --> B["Research Agent"]
-    B --> C["Tavily Web Search"]
-    C --> D["Candidate URLs and Search Results"]
-    D --> E["Web Page Extraction"]
-    E --> F{"Page extraction successful?"}
-    F -->|Yes| G["Extracted Page Content"]
-    F -->|No| H["Search Snippet Fallback"]
-    G --> I["Reader Agent"]
-    H --> I
-    I --> J["Key Facts and Source URLs"]
-    J --> K["Writer Chain"]
-    K --> L["Structured Research Report"]
-    L --> M["Reviewer Chain"]
-    M --> N["Rating, Feedback and Verdict"]
-    N --> O["Streamlit Interface / CLI"]
-    O --> P["Markdown or PDF Export"]
+flowchart LR
+    A[Topic] --> B[Search agent] --> C[Reader agent] --> D[Writer chain] --> E[Reviewer chain] --> F[Report + score]
 ```
 
-## How It Works
+1. **Search agent** finds pages with Tavily.
+2. **Reader agent** extracts key facts from up to 5 pages and keeps their URLs.
+3. **Writer chain** writes a structured report from those facts.
+4. **Reviewer chain** gives a score out of 10 and points to improve.
 
-The research process consists of four main stages:
+## Built to handle failures
 
-1. **Search:** A research agent uses Tavily to find relevant web pages and collect candidate URLs.
-2. **Read:** The pipeline retrieves the pages and extracts their content. A reader agent identifies and summarizes relevant facts while preserving source URLs. Search snippets provide a fallback when page extraction fails.
-3. **Write:** A writer chain uses the collected research to generate a structured report with findings, analysis, limitations, takeaways, and references.
-4. **Review:** A separate reviewer chain evaluates the generated report and returns a rating, suggested improvements, and a short verdict. The review does not automatically modify or rewrite the original report.
+- A page cannot be read: it is retried with Tavily, then skipped.
+- The search agent returns no links: the search tool is called directly.
+- No page can be read: search snippets are used.
+- Too little material: the user gets a clear error instead of a weak report.
 
-The Streamlit application displays the pipeline's progress and results. The same research pipeline can also be executed through the command-line interface.
+## Tech stack
 
-## Technologies
+Python · LangChain · Groq (`openai/gpt-oss-120b`) · Tavily · Trafilatura · Beautiful Soup · Streamlit · ReportLab
 
-| Technology | Purpose |
-|---|---|
-| Python | Application and pipeline implementation |
-| LangChain | Agent tools, prompts, and model chains |
-| OpenRouter | LLM API provider |
-| Tavily | Web search and page extraction fallback |
-| Streamlit | Web interface and progress display |
-| Requests | HTTP requests and page retrieval |
-| Trafilatura | Web content extraction |
-| Beautiful Soup | HTML parsing |
-| Readability | Main-content extraction |
-| lxml | HTML/XML processing |
-| python-dotenv | Environment variable management |
-| ReportLab | PDF report generation |
-
-**LLM configuration:** The application uses the OpenAI-compatible LangChain client with OpenRouter, configured to use `meta/muse-ember-1.1:free`.
-
-## Project Structure
-
-```text
-.
-├── app.py                  # Streamlit interface and report downloads
-├── main.py                 # Command-line entry point
-├── requirements.txt        # Project dependencies
-└── src/
-    ├── agents/
-    │   └── agents.py       # Research and reader agents,
-    │                      # writer and reviewer chains
-    ├── pipelines/
-    │   └── pipelines.py    # Research pipeline orchestration
-    └── tools/
-        └── tools.py        # Tavily search and web extraction
-```
-
-## Requirements
-
-- Python 3.11 or newer
-- An [OpenRouter](https://openrouter.ai/) API key
-- A [Tavily](https://tavily.com/) API key
-- Internet connection
-
-## Installation
-
-Clone the repository:
+## Run it
 
 ```bash
-git clone https://github.com/SaraBerrazouane/langchain-multi-agent-research-system.git
-cd langchain-multi-agent-research-system
-```
-
-Create a virtual environment:
-
-```bash
+git clone https://github.com/SaraBerrazouane/multi-agent-research-system.git
+cd multi-agent-research-system
 python -m venv .venv
-```
-
-Activate it.
-
-**Windows PowerShell:**
-
-```powershell
-.\.venv\Scripts\Activate.ps1
-```
-
-**macOS / Linux:**
-
-```bash
-source .venv/bin/activate
-```
-
-Install the dependencies:
-
-```bash
-python -m pip install --upgrade pip
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-## Configuration
+Create a `.env` file:
 
-Create a `.env` file in the project root:
-
-```dotenv
-OPENAI_API_KEY=your_openrouter_api_key
-TAVILY_API_KEY=your_tavily_api_key
+```env
+GROQ_API_KEY=your_key
+TAVILY_API_KEY=your_key
 ```
-
-The `OPENAI_API_KEY` variable is used by the OpenAI-compatible LangChain client configured for OpenRouter.
-
-Keep API keys private. Never commit your `.env` file to GitHub.
-
-## Running the Application
-
-### Streamlit Interface
-
-Start the web application:
 
 ```bash
-streamlit run app.py
+streamlit run app.py     # web app, with Markdown and PDF export
+python main.py           # command line
 ```
 
-Open the local URL displayed in the terminal.
-
-Enter a research topic and follow the pipeline's progress to view the generated report, review, and sources. Reports can be downloaded as Markdown or PDF.
-
-### Command-Line Interface
-
-Alternatively, run:
-
-```bash
-python main.py
-```
-
-Enter a research topic when prompted. The CLI executes the research pipeline and prints the generated report and its review.
+AI-generated reports can contain mistakes. Check important facts in the sources.
 
 ## License
 
-This project is distributed under the [Apache License 2.0](LICENSE).
-
-## Notes on Generated Research
-
-The system uses LLMs to search, interpret, summarize, and organize web content. Generated reports may contain inaccurate information, incomplete references, or missing context. Always consult the original sources and verify important claims before relying on or sharing a report.
+[Apache 2.0](LICENSE)
